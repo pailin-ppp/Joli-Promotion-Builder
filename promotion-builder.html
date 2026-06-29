@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JOLI Clinic — Promotion Builder</title>
+<style>
+  :root {
+    --pink: #e8769a; --pink-light: #fce8ef; --pink-dark: #c45a7e;
+    --gold: #c9a96e; --dark: #2d2d2d; --gray: #6b7280;
+    --gray-light: #f3f4f6; --border: #e5e7eb;
+    --red: #ef4444; --red-light: #fef2f2;
+    --green: #22c55e; --green-light: #f0fdf4;
+    --yellow: #f59e0b; --yellow-light: #fffbeb;
+    --blue: #3b82f6; --blue-light: #eff6ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #fafafa; color: var(--dark); font-size: 14px; }
+
+  .header { background: linear-gradient(135deg, var(--pink-dark), var(--pink)); padding: 16px 24px; color: white; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(196,90,126,0.3); }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header span { font-size: 12px; opacity: 0.85; }
+  .logo { font-size: 26px; }
+
+  .tabs { display: flex; background: white; border-bottom: 2px solid var(--border); padding: 0 24px; }
+  .tab { padding: 13px 20px; cursor: pointer; font-weight: 600; color: var(--gray); border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; font-size: 13px; }
+  .tab:hover { color: var(--pink); }
+  .tab.active { color: var(--pink); border-bottom-color: var(--pink); }
+
+  .content { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .card { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 18px 20px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--pink-dark); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+
+  label { font-size: 11px; font-weight: 600; color: var(--gray); display: block; margin-bottom: 3px; }
+  input, select { width: 100%; border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; color: var(--dark); outline: none; transition: border 0.2s; font-family: inherit; }
+  input:focus, select:focus { border-color: var(--pink); }
+  input[readonly] { background: var(--gray-light); cursor: default; }
+
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .form-group { display: flex; flex-direction: column; }
+
+  .btn { padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 12px; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .btn-primary { background: var(--pink); color: white; }
+  .btn-primary:hover { background: var(--pink-dark); }
+  .btn-outline { background: white; color: var(--pink); border: 1.5px solid var(--pink); }
+  .btn-outline:hover { background: var(--pink-light); }
+  .btn-danger { background: white; color: var(--red); border: 1.5px solid #fca5a5; }
+  .btn-danger:hover { background: var(--red-light); }
+  .btn-blue { background: white; color: var(--blue); border: 1.5px solid #93c5fd; }
+  .btn-blue:hover { background: var(--blue-light); }
+  .btn-gold { background: var(--gold); color: white; }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+  /* Product rows */
+  .product-row { display: grid; grid-template-columns: 2fr 90px 85px 75px 85px 30px; gap: 6px; align-items: end; margin-bottom: 6px; }
+  .product-row-header { display: grid; grid-template-columns: 2fr 90px 85px 75px 85px 30px; gap: 6px; margin-bottom: 3px; }
+  .product-row-header span { font-size: 10px; font-weight: 600; color: var(--gray); padding: 0 2px; }
+
+  /* Other cost rows */
+  .other-cost-row { display: grid; grid-template-columns: 1fr 130px 30px; gap: 6px; align-items: end; margin-bottom: 6px; }
+
+  /* Summary box */
+  .summary-box { background: var(--pink-light); border-radius: 10px; padding: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .summary-item label { font-size: 10px; color: var(--pink-dark); margin-bottom: 2px; }
+  .summary-item .value { font-size: 17px; font-weight: 700; color: var(--pink-dark); }
+  .summary-item .value.warning { color: var(--red); }
+  .summary-item .value.ok { color: var(--green); }
+  .summary-item .value.caution { color: var(--yellow); }
+
+  /* Breakdown bar */
+  .breakdown-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 4px; }
+  .breakdown-legend { display: flex; gap: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--gray); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Price round buttons */
+  .round-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: var(--pink-light); color: var(--pink-dark); font-weight: 700; padding: 9px 10px; text-align: left; font-size: 12px; }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:hover { background: #fafafa; }
+  tbody td { padding: 9px 10px; vertical-align: middle; }
+
+  .badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: var(--green-light); color: #15803d; }
+  .badge-red { background: var(--red-light); color: #dc2626; }
+  .badge-yellow { background: var(--yellow-light); color: #b45309; }
+  .badge-blue { background: var(--blue-light); color: #1d4ed8; }
+  .badge-gray { background: var(--gray-light); color: var(--gray); }
+
+  .search-bar { position: relative; }
+  .search-bar input { padding-left: 32px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gray); font-size: 13px; pointer-events: none; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat-card { background: white; border-radius: 10px; padding: 12px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 4px solid var(--pink); }
+  .stat-card .num { font-size: 22px; font-weight: 700; color: var(--pink-dark); }
+  .stat-card .lbl { font-size: 10px; color: var(--gray); margin-top: 2px; }
+
+  .add-section { border: 2px dashed var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+
+  .promo-card { background: white; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); padding: 14px 16px; margin-bottom: 10px; border-left: 5px solid var(--green); }
+  .promo-card.has-marketing { border-left-color: var(--yellow); }
+  .promo-card.loss { border-left-color: var(--red); }
+  .promo-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .promo-name { font-size: 14px; font-weight: 700; }
+  .promo-meta { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .promo-products { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .product-chip { background: var(--pink-light); color: var(--pink-dark); padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+  .other-chip { background: var(--blue-light); color: #1d4ed8; padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+  .promo-numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .promo-num-item label { font-size: 10px; color: var(--gray); }
+  .promo-num-item .v { font-size: 13px; font-weight: 700; }
+
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .empty-state { text-align: center; padding: 40px; color: var(--gray); }
+  .empty-state .icon { font-size: 36px; margin-bottom: 8px; }
+
+  .info-bar { background: var(--pink-light); border-radius: 8px; padding: 8px 12px; font-size: 11px; color: var(--pink-dark); margin-bottom: 12px; line-height: 1.5; }
+
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-chip { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: white; color: var(--gray); transition: all 0.15s; }
+  .filter-chip.active { background: var(--pink); color: white; border-color: var(--pink); }
+
+  @media (max-width: 700px) {
+    .product-row { grid-template-columns: 1fr 70px 65px; }
+    .promo-numbers { grid-template-columns: repeat(2, 1fr); }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">💆</div>
+  <div>
+    <h1>JOLI Clinic — Promotion Builder</h1>
+    <span>คำนวณต้นทุน · ออกแบบโปรโมชั่น · วิเคราะห์ margin</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('builder',this)">✨ สร้างโปรโมชั่น</div>
+  <div class="tab" onclick="switchTab('database',this)">💊 ฐานข้อมูลยา</div>
+  <div class="tab" onclick="switchTab('summary',this)">📋 สรุปโปรโมชั่น</div>
+</div>
+
+<div class="content">
+
+  <!-- ===== TAB 1: BUILDER ===== -->
+  <div id="tab-builder" class="panel active">
+    <div class="card">
+      <div class="card-title">🎯 ข้อมูลโปรโมชั่น</div>
+      <div class="form-row">
+        <div class="form-group" style="grid-column:span 2">
+          <label>ชื่อโปรโมชั่น</label>
+          <input type="text" id="promo-name" placeholder="เช่น Botox + Filler Special June 2026">
+        </div>
+        <div class="form-group">
+          <label>ช่องทางขาย</label>
+          <select id="promo-channel">
+            <option>Direct / Walk-in</option>
+            <option>Line OA</option>
+            <option>Facebook / IG</option>
+            <option>Agency / Influencer</option>
+            <option>Online Platform</option>
+            <option>Word of Mouth</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>วันที่คิดโปร</label>
+          <input type="date" id="promo-date">
+        </div>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div class="card">
+      <div class="card-title">💊 สินค้า/บริการในโปรโมชั่น <span style="font-size:11px;font-weight:400;color:var(--gray)">(สูงสุด 5 รายการ)</span></div>
+      <div class="info-bar">
+        💡 <strong>ค่ามือหมอ</strong> = 10% ของราคาขายอัตโนมัติ &nbsp;|&nbsp; <strong>BT</strong> = ค่าเตรียมยา/หัตถการ (ดึงจากฐานข้อมูล แก้ได้) &nbsp;|&nbsp; <strong>ราคาแนะนำ</strong> = ต้นทุนยา+อื่นๆ ÷ 0.30 (ให้ต้นทุนรวม ≤ 40%)
+      </div>
+      <div class="product-row-header">
+        <span>สินค้า / บริการ</span>
+        <span>จำนวน</span>
+        <span>ต้นทุน/หน่วย</span>
+        <span>BT (฿)</span>
+        <span>รวมต้นทุน</span>
+        <span></span>
+      </div>
+      <div id="product-rows"></div>
+      <button class="btn btn-outline btn-sm" onclick="addProductRow()" id="add-product-btn" style="margin-top:4px">+ เพิ่มสินค้า</button>
+    </div>
+
+    <!-- Other Costs -->
+    <div class="card">
+      <div class="card-title">💸 ต้นทุนอื่นๆ <span style="font-size:11px;font-weight:400;color:var(--gray)">(Incentive / Commission / ค่าแนะนำ ฯลฯ)</span></div>
+      <div id="other-cost-rows"></div>
+      <button class="btn btn-blue btn-sm" onclick="addOtherCostRow()" style="margin-top:4px">+ เพิ่มต้นทุนอื่น</button>
+    </div>
+
+    <!-- Price & Summary -->
+    <div class="card">
+      <div class="card-title">💰 ตั้งราคาและสรุปต้นทุน</div>
+      <div class="form-row" style="margin-bottom:12px; align-items:end;">
+        <div class="form-group">
+          <label>ราคาที่แนะนำ (ต้นทุน = 40%) ฿</label>
+          <input type="text" id="rec-price" readonly style="font-weight:700; color:var(--pink-dark); font-size:15px;">
+        </div>
+        <div class="form-group">
+          <label>ราคาขายจริง ฿ <span style="color:var(--red)">*</span></label>
+          <input type="number" id="sell-price" placeholder="ใส่ราคาขาย" oninput="recalc()">
+          <div class="round-btns">
+            <span style="font-size:10px;color:var(--gray);line-height:24px;">ปัดเป็น</span>
+            <button class="btn btn-sm" style="background:var(--gray-light);color:var(--dark)" onclick="roundPrice(100)">×100</button>
+            <button class="btn btn-sm" style="background:var(--gray-light);color:var(--dark)" onclick="roundPrice(500)">×500</button>
+            <button class="btn btn-sm" style="background:var(--gray-light);color:var(--dark)" onclick="roundPrice(1000)">×1,000</button>
+            <button class="btn btn-sm" style="background:var(--gray-light);color:var(--dark)" onclick="setPrice990()">×90</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakdown bar -->
+      <div id="breakdown-wrap" style="display:none; margin-bottom:12px;">
+        <label style="margin-bottom:4px;">สัดส่วนต้นทุน</label>
+        <div class="breakdown-bar" id="breakdown-bar"></div>
+        <div class="breakdown-legend" id="breakdown-legend"></div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-item">
+          <label>ต้นทุนยา</label>
+          <div class="value" id="s-drug-cost">฿0</div>
+        </div>
+        <div class="summary-item">
+          <label>ต้นทุน BT</label>
+          <div class="value" id="s-bt-cost">฿0</div>
+        </div>
+        <div class="summary-item">
+          <label>ต้นทุนอื่นๆ</label>
+          <div class="value" id="s-other-cost">฿0</div>
+        </div>
+        <div class="summary-item">
+          <label>ค่ามือหมอ (10%)</label>
+          <div class="value" id="s-doctor-fee">—</div>
+        </div>
+        <div class="summary-item">
+          <label>ต้นทุนรวม</label>
+          <div class="value" id="s-total-cost">—</div>
+        </div>
+        <div class="summary-item">
+          <label>% ต้นทุน / ราคาขาย</label>
+          <div class="value" id="s-cost-ratio">—</div>
+        </div>
+        <div class="summary-item">
+          <label>Gross Margin %</label>
+          <div class="value" id="s-margin">—</div>
+        </div>
+        <div class="summary-item">
+          <label>งบการตลาด / ขาด</label>
+          <div class="value" id="s-marketing">—</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="clearBuilder()">🗑 ล้างข้อมูล</button>
+        <button class="btn btn-primary" onclick="savePromotion()">💾 บันทึกโปรโมชั่น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TAB 2: DATABASE ===== -->
+  <div id="tab-database" class="panel">
+    <div style="display:flex; gap:10px; margin-bottom:12px; align-items:center; flex-wrap:wrap;">
+      <div class="search-bar" style="flex:1; min-width:200px;">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="ค้นหาสินค้า รหัส หรือหมวด..." oninput="filterDrugs(this.value)" id="drug-search">
+      </div>
+      <button class="btn btn-primary" onclick="toggleAddForm()">+ เพิ่มสินค้าใหม่</button>
+    </div>
+
+    <div class="filter-bar" id="cat-filters"></div>
+
+    <div class="add-section" id="add-form" style="display:none;">
+      <div style="font-size:13px;font-weight:700;color:var(--gray);margin-bottom:10px;">📝 เพิ่มสินค้า/ยาใหม่</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>รหัสสินค้า</label>
+          <input type="text" id="new-code" placeholder="เช่น Fill_NEW">
+        </div>
+        <div class="form-group" style="grid-column:span 2">
+          <label>ชื่อสินค้า</label>
+          <input type="text" id="new-name" placeholder="ชื่อสินค้า">
+        </div>
+        <div class="form-group">
+          <label>หมวดหมู่</label>
+          <select id="new-cat">
+            <option>Botox</option><option>Filler</option><option>Mesotherapy</option>
+            <option>IV Drip</option><option>Skin Booster</option><option>Biostimulator</option>
+            <option>Machine</option><option>Oral</option><option>Treatment</option><option>อื่นๆ</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>ราคาซื้อ (฿)</label>
+          <input type="number" id="new-buy-price" placeholder="0" oninput="calcUnitCost()">
+        </div>
+        <div class="form-group">
+          <label>ปริมาณต่อ Pack</label>
+          <input type="number" id="new-qty" placeholder="1" value="1" oninput="calcUnitCost()">
+        </div>
+        <div class="form-group">
+          <label>หน่วยขาย</label>
+          <input type="text" id="new-unit" placeholder="Unit / CC / Vial / Box / Shot">
+        </div>
+        <div class="form-group">
+          <label>ต้นทุน/หน่วย (฿) — อัตโนมัติ</label>
+          <input type="text" id="new-unit-cost" readonly>
+        </div>
+        <div class="form-group">
+          <label>BT ต่อครั้ง (฿)</label>
+          <input type="number" id="new-bt" placeholder="0" value="0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label>หมายเหตุ</label>
+        <input type="text" id="new-note" placeholder="เช่น โปรซื้อ 10 แถม 2">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="addDrug()">💾 บันทึกสินค้า</button>
+        <button class="btn btn-outline" onclick="toggleAddForm()">ยกเลิก</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table>
+        <thead>
+          <tr>
+            <th>รหัส</th><th>ชื่อสินค้า</th><th>หมวด</th><th>หน่วย</th>
+            <th style="text-align:right">ต้นทุน/หน่วย (฿)</th>
+            <th style="text-align:right">BT (฿)</th>
+            <th>หมายเหตุ</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="drug-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== TAB 3: SUMMARY ===== -->
+  <div id="tab-summary" class="panel">
+    <div class="stats-row">
+      <div class="stat-card"><div class="num" id="stat-total">0</div><div class="lbl">โปรโมชั่นทั้งหมด</div></div>
+      <div class="stat-card" style="border-left-color:var(--green)"><div class="num" id="stat-ok">0</div><div class="lbl">Margin ดี (≥60%)</div></div>
+      <div class="stat-card" style="border-left-color:var(--yellow)"><div class="num" id="stat-mkt">0</div><div class="lbl">มีงบการตลาด</div></div>
+      <div class="stat-card" style="border-left-color:var(--red)"><div class="num" id="stat-loss">0</div><div class="lbl">ต้นทุนเกิน 40%</div></div>
+    </div>
+    <div class="section-header">
+      <div style="font-weight:700;font-size:14px;color:var(--pink-dark)">รายการโปรโมชั่น</div>
+      <button class="btn btn-danger btn-sm" onclick="clearAllPromos()">🗑 ล้างทั้งหมด</button>
+    </div>
+    <div id="promo-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+let drugDB = [
+  {code:'Bo_N100',name:'Neuronox 100U',cat:'Botox',unit:'Unit',unitCost:33,bt:30,note:''},
+  {code:'Bo_N200',name:'Neuronox 200U',cat:'Botox',unit:'Unit',unitCost:23,bt:30,note:''},
+  {code:'Bo_D300',name:'Dysport 120U',cat:'Botox',unit:'Unit',unitCost:62.4,bt:40,note:''},
+  {code:'Bo_X100',name:'Xeomin 100U',cat:'Botox',unit:'Unit',unitCost:64.2,bt:20,note:'Lot7/2025'},
+  {code:'Fill_E1',name:'EPTQ s100',cat:'Filler',unit:'Box(1cc)',unitCost:1500,bt:30,note:'12+12+2 = ฿2,074/กล่อง'},
+  {code:'Fill_E3',name:'EPTQ s300',cat:'Filler',unit:'Box(1cc)',unitCost:1500,bt:30,note:'30+30+4 = ฿2,001/กล่อง'},
+  {code:'Fill_E5',name:'EPTQ s500',cat:'Filler',unit:'Box(1cc)',unitCost:1500,bt:30,note:''},
+  {code:'Fill_RV',name:'Restylane Vital Light',cat:'Filler',unit:'Box(1cc)',unitCost:4600,bt:40,note:'โปร 20 กล่อง'},
+  {code:'Fill_RC',name:'Restylane Classic',cat:'Filler',unit:'Box(1cc)',unitCost:4600,bt:40,note:''},
+  {code:'Fill_RL',name:'Restylane Lyft',cat:'Filler',unit:'Box(1cc)',unitCost:4600,bt:40,note:''},
+  {code:'Fill_RK',name:'Restylane Kysse',cat:'Filler',unit:'Box(1cc)',unitCost:5000,bt:40,note:''},
+  {code:'Fill_BR',name:'Belotero Revive',cat:'Filler',unit:'Box(1cc)',unitCost:4815,bt:0,note:'Lot7/2025'},
+  {code:'Fill_DC',name:'Definesse Core',cat:'Filler',unit:'Box(1cc)',unitCost:5885,bt:40,note:''},
+  {code:'Fill_DR',name:'Definesse Restore',cat:'Filler',unit:'Box(1cc)',unitCost:5609,bt:40,note:''},
+  {code:'Fill_DT',name:'Definesse Touch',cat:'Filler',unit:'Box(1cc)',unitCost:6002,bt:40,note:''},
+  {code:'SB_HB',name:'Definesse Hydrobooster',cat:'Skin Booster',unit:'Box',unitCost:2140,bt:20,note:''},
+  {code:'SB_JUVE',name:'Juvelook',cat:'Skin Booster',unit:'Box',unitCost:6690,bt:40,note:''},
+  {code:'Meso_TRANS',name:'Transamine IV',cat:'Mesotherapy',unit:'CC',unitCost:6.1,bt:20,note:''},
+  {code:'Meso_SKR',name:'Meso Sakura',cat:'Mesotherapy',unit:'CC',unitCost:106,bt:20,note:'1 box=5 vial (5ml)'},
+  {code:'Meso_GLIT',name:'Meso Inno Glitter',cat:'Mesotherapy',unit:'CC',unitCost:160,bt:20,note:'1 box=5 vial (5ml)'},
+  {code:'Meso_REJU',name:'Rejuran',cat:'Mesotherapy',unit:'Box',unitCost:7800,bt:20,note:''},
+  {code:'Meso_MADE',name:'MADE Collagen',cat:'Mesotherapy',unit:'Box',unitCost:0,bt:20,note:'แถมฟรี'},
+  {code:'Meso_Glossy',name:'Glossy Glow',cat:'Mesotherapy',unit:'Vial',unitCost:1290,bt:0,note:'โปร 10+2'},
+  {code:'Meso_Neoclear',name:'Neoclear',cat:'Mesotherapy',unit:'Vial',unitCost:1390,bt:0,note:'โปร 10+5'},
+  {code:'Meso_Neoderm',name:'Neoderm',cat:'Mesotherapy',unit:'Vial',unitCost:727.8,bt:0,note:''},
+  {code:'Bio_SCULP',name:'Sculptra',cat:'Biostimulator',unit:'Box',unitCost:8935,bt:40,note:''},
+  {code:'Bio_Rad',name:'Radiesse',cat:'Biostimulator',unit:'Box',unitCost:9630,bt:40,note:''},
+  {code:'IV_C',name:'Vitamin C',cat:'IV Drip',unit:'Vial',unitCost:4.5,bt:0,note:''},
+  {code:'IV_BCOM',name:'Vitamin B Complex',cat:'IV Drip',unit:'Vial',unitCost:4.6,bt:0,note:''},
+  {code:'IV_B12',name:'Vitamin B12',cat:'IV Drip',unit:'Vial',unitCost:4.2,bt:0,note:''},
+  {code:'IV_NAC',name:'NAC',cat:'IV Drip',unit:'Vial',unitCost:35,bt:0,note:''},
+  {code:'IV_neopink',name:'Neogluta (Pink)',cat:'IV Drip',unit:'Vial',unitCost:374.5,bt:0,note:'ขวดสีชมพู'},
+  {code:'IV_neowhite',name:'Neo L-Ascorbic (White)',cat:'IV Drip',unit:'Vial',unitCost:374.5,bt:0,note:'ขวดสีขาว'},
+  {code:'HIFU',name:'HIFU',cat:'Machine',unit:'Shot',unitCost:0.6,bt:0,note:''},
+  {code:'Ulthera',name:'Ulthera',cat:'Machine',unit:'Shot',unitCost:44.6,bt:0,note:'Cartridge ฿107,000'},
+  {code:'Oligio',name:'Oligio 630',cat:'Machine',unit:'Shot',unitCost:12.7,bt:0,note:''},
+  {code:'Fat_LV',name:'LipoV',cat:'Mesotherapy',unit:'CC',unitCost:57.3,bt:20,note:'1 vial=10cc'},
+  {code:'ORAL_Trans',name:'Transamine Oral',cat:'Oral',unit:'Tablet',unitCost:3.5,bt:0,note:''},
+  {code:'Penthrox',name:'Penthrox',cat:'อื่นๆ',unit:'Box',unitCost:2166,bt:0,note:'1 box=1 ชิ้น'},
+];
+
+const savedDB = localStorage.getItem('joli_drugs');
+if (savedDB) drugDB = JSON.parse(savedDB);
+
+let promotions = JSON.parse(localStorage.getItem('joli_promos') || '[]');
+let productRowCount = 0;
+let otherCostCount = 0;
+let activeFilter = 'ทั้งหมด';
+
+function saveDB() { localStorage.setItem('joli_drugs', JSON.stringify(drugDB)); }
+function savePromos() { localStorage.setItem('joli_promos', JSON.stringify(promotions)); }
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  el.classList.add('active');
+  if (tab === 'database') { renderCatFilters(); renderDrugTable(); }
+  if (tab === 'summary') renderSummary();
+}
+
+// ─── BUILDER: PRODUCTS ───────────────────────────────────────────────────────
+function drugOptions() {
+  return drugDB.map(d => `<option value="${d.code}">[${d.cat}] ${d.name} (${d.unit})</option>`).join('');
+}
+
+function addProductRow() {
+  if (productRowCount >= 5) { alert('สูงสุด 5 รายการ'); return; }
+  const id = 'p' + Date.now();
+  const row = document.createElement('div');
+  row.className = 'product-row'; row.id = 'row-' + id;
+  row.innerHTML = `
+    <div class="form-group">
+      <select onchange="onDrugSelect(this,'${id}')" id="drug-select-${id}">
+        <option value="">— เลือกสินค้า —</option>${drugOptions()}
+      </select>
+    </div>
+    <div class="form-group">
+      <input type="number" id="qty-${id}" value="1" min="0.01" step="0.01" oninput="recalc()">
+    </div>
+    <div class="form-group">
+      <input type="text" id="ucost-${id}" readonly>
+    </div>
+    <div class="form-group">
+      <input type="number" id="bt-${id}" value="0" oninput="recalc()">
+    </div>
+    <div class="form-group">
+      <input type="text" id="total-${id}" readonly style="font-weight:600">
+    </div>
+    <button class="btn btn-danger" onclick="removeProductRow('${id}')" style="padding:6px 8px;font-size:14px;">✕</button>
+  `;
+  document.getElementById('product-rows').appendChild(row);
+  productRowCount++;
+  updateAddBtn();
+}
+
+function onDrugSelect(sel, id) {
+  const drug = drugDB.find(d => d.code === sel.value);
+  document.getElementById('ucost-' + id).value = drug ? fmt(drug.unitCost) : '';
+  document.getElementById('bt-' + id).value = drug ? drug.bt : 0;
+  recalc();
+}
+
+function removeProductRow(id) {
+  document.getElementById('row-' + id)?.remove();
+  productRowCount--;
+  updateAddBtn();
+  recalc();
+}
+
+function updateAddBtn() {
+  const btn = document.getElementById('add-product-btn');
+  btn.disabled = productRowCount >= 5;
+  btn.style.opacity = productRowCount >= 5 ? '0.5' : '1';
+}
+
+// ─── BUILDER: OTHER COSTS ────────────────────────────────────────────────────
+function addOtherCostRow() {
+  const id = 'oc' + Date.now();
+  const row = document.createElement('div');
+  row.className = 'other-cost-row'; row.id = 'row-' + id;
+  row.innerHTML = `
+    <div class="form-group">
+      <input type="text" id="oclabel-${id}" placeholder="เช่น ค่าแนะนำ / Incentive / ค่าคอม" oninput="recalc()">
+    </div>
+    <div class="form-group">
+      <input type="number" id="ocamt-${id}" placeholder="จำนวนเงิน (฿)" oninput="recalc()">
+    </div>
+    <button class="btn btn-danger" onclick="removeOtherRow('${id}')" style="padding:6px 8px;font-size:14px;">✕</button>
+  `;
+  document.getElementById('other-cost-rows').appendChild(row);
+  otherCostCount++;
+}
+
+function removeOtherRow(id) {
+  document.getElementById('row-' + id)?.remove();
+  otherCostCount--;
+  recalc();
+}
+
+// ─── RECALCULATE ──────────────────────────────────────────────────────────────
+function getProductRows() {
+  return [...document.querySelectorAll('.product-row')].map(row => {
+    const id = row.id.replace('row-', '');
+    const code = document.getElementById('drug-select-' + id)?.value;
+    const drug = drugDB.find(d => d.code === code);
+    if (!drug) return null;
+    const qty = parseFloat(document.getElementById('qty-' + id)?.value) || 0;
+    const ucost = parseFloat(document.getElementById('ucost-' + id)?.value?.replace(/,/g,'')) || 0;
+    const bt = parseFloat(document.getElementById('bt-' + id)?.value) || 0;
+    return { id, code, name: drug.name, unit: drug.unit, qty, ucost, bt, drugCost: ucost * qty, btCost: bt };
+  }).filter(Boolean);
+}
+
+function getOtherCosts() {
+  return [...document.querySelectorAll('.other-cost-row')].map(row => {
+    const id = row.id.replace('row-', '');
+    const label = document.getElementById('oclabel-' + id)?.value || 'ต้นทุนอื่น';
+    const amt = parseFloat(document.getElementById('ocamt-' + id)?.value) || 0;
+    return { label, amt };
+  });
+}
+
+function recalc() {
+  const rows = getProductRows();
+  let drugCostTotal = 0, btCostTotal = 0;
+  rows.forEach(r => {
+    const total = r.drugCost + r.btCost;
+    const el = document.getElementById('total-' + r.id);
+    if (el) el.value = '฿' + fmt(total);
+    drugCostTotal += r.drugCost;
+    btCostTotal += r.btCost;
+  });
+
+  const otherRows = getOtherCosts();
+  const otherCostTotal = otherRows.reduce((s, r) => s + r.amt, 0);
+
+  const nonDocCost = drugCostTotal + btCostTotal + otherCostTotal;
+  const recPrice = nonDocCost > 0 ? Math.ceil(nonDocCost / 0.30) : 0;
+  document.getElementById('rec-price').value = recPrice > 0 ? '฿' + fmt(recPrice) : '—';
+
+  const sellPrice = parseFloat(document.getElementById('sell-price').value) || 0;
+
+  document.getElementById('s-drug-cost').textContent = '฿' + fmt(drugCostTotal);
+  document.getElementById('s-bt-cost').textContent = '฿' + fmt(btCostTotal);
+  document.getElementById('s-other-cost').textContent = '฿' + fmt(otherCostTotal);
+
+  if (sellPrice > 0) {
+    const doctorFee = sellPrice * 0.10;
+    const totalCost = nonDocCost + doctorFee;
+    const costRatio = totalCost / sellPrice;
+    const margin = (1 - costRatio) * 100;
+    const marketingBudget = sellPrice > recPrice ? sellPrice - recPrice : 0;
+    const loss = sellPrice < recPrice ? recPrice - sellPrice : 0;
+
+    document.getElementById('s-doctor-fee').textContent = '฿' + fmt(doctorFee);
+    document.getElementById('s-total-cost').textContent = '฿' + fmt(totalCost);
+
+    const rEl = document.getElementById('s-cost-ratio');
+    rEl.textContent = (costRatio * 100).toFixed(1) + '%';
+    rEl.className = 'value ' + (costRatio <= 0.4 ? 'ok' : costRatio <= 0.5 ? 'caution' : 'warning');
+
+    const mEl = document.getElementById('s-margin');
+    mEl.textContent = margin.toFixed(1) + '%';
+    mEl.className = 'value ' + (margin >= 60 ? 'ok' : margin >= 50 ? 'caution' : 'warning');
+
+    const mkEl = document.getElementById('s-marketing');
+    if (marketingBudget > 0) { mkEl.textContent = '+฿' + fmt(marketingBudget) + ' (เหลือ)'; mkEl.className = 'value ok'; }
+    else if (loss > 0) { mkEl.textContent = '-฿' + fmt(loss) + ' (ขาด)'; mkEl.className = 'value warning'; }
+    else { mkEl.textContent = '฿0 (พอดี)'; mkEl.className = 'value'; }
+
+    // Breakdown bar
+    if (totalCost > 0) {
+      const colors = { drug: '#e8769a', bt: '#f59e0b', other: '#3b82f6', doc: '#a78bfa', margin: '#22c55e' };
+      const segments = [
+        { label: 'ยา', val: drugCostTotal, color: colors.drug },
+        { label: 'BT', val: btCostTotal, color: colors.bt },
+        { label: 'อื่นๆ', val: otherCostTotal, color: colors.other },
+        { label: 'ค่ามือหมอ', val: doctorFee, color: colors.doc },
+        { label: 'Margin', val: sellPrice - totalCost, color: colors.margin },
+      ].filter(s => s.val > 0);
+      document.getElementById('breakdown-bar').innerHTML = segments.map(s =>
+        `<div style="flex:${s.val};background:${s.color};"></div>`).join('');
+      document.getElementById('breakdown-legend').innerHTML = segments.map(s =>
+        `<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label} ${((s.val/sellPrice)*100).toFixed(0)}%</div>`).join('');
+      document.getElementById('breakdown-wrap').style.display = 'block';
+    }
+  } else {
+    document.getElementById('s-doctor-fee').textContent = '—';
+    document.getElementById('s-total-cost').textContent = '—';
+    document.getElementById('s-cost-ratio').textContent = '—'; document.getElementById('s-cost-ratio').className = 'value';
+    document.getElementById('s-margin').textContent = '—'; document.getElementById('s-margin').className = 'value';
+    document.getElementById('s-marketing').textContent = '—'; document.getElementById('s-marketing').className = 'value';
+    document.getElementById('breakdown-wrap').style.display = 'none';
+  }
+}
+
+// ─── PRICE ROUND HELPERS ──────────────────────────────────────────────────────
+function roundPrice(step) {
+  const cur = parseFloat(document.getElementById('sell-price').value) || 0;
+  const base = cur || parseFloat(document.getElementById('rec-price').value?.replace(/[฿,]/g,'')) || 0;
+  if (!base) return;
+  document.getElementById('sell-price').value = Math.ceil(base / step) * step;
+  recalc();
+}
+function setPrice990() {
+  // Round up to next X90 (e.g. 990, 1990, 5990...)
+  const base = parseFloat(document.getElementById('rec-price').value?.replace(/[฿,]/g,'')) || 0;
+  if (!base) return;
+  const thousands = Math.ceil(base / 1000);
+  document.getElementById('sell-price').value = thousands * 1000 - 10;
+  recalc();
+}
+
+// ─── SAVE PROMOTION ──────────────────────────────────────────────────────────
+function savePromotion() {
+  const name = document.getElementById('promo-name').value.trim();
+  if (!name) { alert('กรุณาใส่ชื่อโปรโมชั่น'); return; }
+  const rows = getProductRows();
+  if (!rows.length) { alert('กรุณาเลือกสินค้าอย่างน้อย 1 รายการ'); return; }
+  const sellPrice = parseFloat(document.getElementById('sell-price').value) || 0;
+  if (!sellPrice) { alert('กรุณาใส่ราคาขาย'); return; }
+
+  const otherRows = getOtherCosts();
+  const drugCostTotal = rows.reduce((s,r) => s+r.drugCost, 0);
+  const btCostTotal = rows.reduce((s,r) => s+r.btCost, 0);
+  const otherCostTotal = otherRows.reduce((s,r) => s+r.amt, 0);
+  const nonDocCost = drugCostTotal + btCostTotal + otherCostTotal;
+  const doctorFee = sellPrice * 0.10;
+  const totalCost = nonDocCost + doctorFee;
+  const recPrice = Math.ceil(nonDocCost / 0.30);
+  const margin = ((sellPrice - totalCost) / sellPrice) * 100;
+  const costRatio = totalCost / sellPrice;
+  const marketingBudget = sellPrice > recPrice ? sellPrice - recPrice : 0;
+  const loss = sellPrice < recPrice ? recPrice - sellPrice : 0;
+
+  promotions.push({
+    id: Date.now(),
+    name,
+    channel: document.getElementById('promo-channel').value,
+    date: document.getElementById('promo-date').value || new Date().toISOString().split('T')[0],
+    products: rows.map(r => ({ code:r.code, name:r.name, unit:r.unit, qty:r.qty, drugCost:r.drugCost, btCost:r.btCost })),
+    otherCosts: otherRows,
+    sellPrice, drugCostTotal, btCostTotal, otherCostTotal, doctorFee, totalCost, recPrice,
+    margin, costRatio, marketingBudget, loss,
+    status: margin >= 60 ? 'ok' : loss > 0 ? 'loss' : 'marketing'
+  });
+  savePromos();
+  alert(`✅ บันทึก "${name}"\nMargin: ${margin.toFixed(1)}% | ต้นทุน: ${(costRatio*100).toFixed(1)}%`);
+  clearBuilder();
+}
+
+function clearBuilder() {
+  document.getElementById('promo-name').value = '';
+  document.getElementById('promo-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('sell-price').value = '';
+  document.getElementById('rec-price').value = '';
+  document.getElementById('product-rows').innerHTML = '';
+  document.getElementById('other-cost-rows').innerHTML = '';
+  document.getElementById('breakdown-wrap').style.display = 'none';
+  productRowCount = 0; otherCostCount = 0;
+  updateAddBtn();
+  recalc();
+  addProductRow();
+}
+
+// ─── DRUG DATABASE ────────────────────────────────────────────────────────────
+function renderCatFilters() {
+  const cats = ['ทั้งหมด', ...new Set(drugDB.map(d => d.cat))];
+  document.getElementById('cat-filters').innerHTML = cats.map(c =>
+    `<div class="filter-chip ${c===activeFilter?'active':''}" onclick="setFilter('${c}')">${c}</div>`
+  ).join('');
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  renderCatFilters();
+  renderDrugTable(document.getElementById('drug-search').value);
+}
+
+function renderDrugTable(search = '') {
+  let list = drugDB;
+  if (activeFilter !== 'ทั้งหมด') list = list.filter(d => d.cat === activeFilter);
+  if (search) list = list.filter(d =>
+    d.name.toLowerCase().includes(search.toLowerCase()) ||
+    d.code.toLowerCase().includes(search.toLowerCase()) ||
+    d.cat.toLowerCase().includes(search.toLowerCase())
+  );
+  const catColors = {Botox:'badge-blue',Filler:'badge-green','Skin Booster':'badge-green',Mesotherapy:'badge-yellow',Biostimulator:'badge-red','IV Drip':'badge-blue',Machine:'badge-gray',Oral:'badge-gray'};
+  document.getElementById('drug-tbody').innerHTML = list.map(d => `
+    <tr>
+      <td style="font-family:monospace;font-size:11px;color:var(--gray)">${d.code}</td>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="badge ${catColors[d.cat]||'badge-gray'}">${d.cat}</span></td>
+      <td style="color:var(--gray)">${d.unit}</td>
+      <td style="text-align:right;font-weight:700">฿${fmt(d.unitCost)}</td>
+      <td style="text-align:right;color:var(--gray)">฿${d.bt}</td>
+      <td style="color:var(--gray);font-size:11px;max-width:200px">${d.note}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="deleteDrug('${d.code}')">✕</button></td>
+    </tr>`).join('');
+}
+
+function filterDrugs(val) { renderDrugTable(val); }
+function toggleAddForm() {
+  const f = document.getElementById('add-form');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+function calcUnitCost() {
+  const bp = parseFloat(document.getElementById('new-buy-price').value) || 0;
+  const qty = parseFloat(document.getElementById('new-qty').value) || 1;
+  document.getElementById('new-unit-cost').value = qty > 0 ? fmt(bp / qty) : '';
+}
+function addDrug() {
+  const code = document.getElementById('new-code').value.trim();
+  const name = document.getElementById('new-name').value.trim();
+  const unit = document.getElementById('new-unit').value.trim();
+  if (!code || !name || !unit) { alert('กรุณากรอก รหัส, ชื่อ, และหน่วยขาย'); return; }
+  if (drugDB.find(d => d.code === code)) { alert('รหัสนี้มีอยู่แล้ว'); return; }
+  const bp = parseFloat(document.getElementById('new-buy-price').value) || 0;
+  const qty = parseFloat(document.getElementById('new-qty').value) || 1;
+  drugDB.push({
+    code, name,
+    cat: document.getElementById('new-cat').value,
+    unit, unitCost: bp/qty,
+    bt: parseFloat(document.getElementById('new-bt').value) || 0,
+    note: document.getElementById('new-note').value.trim()
+  });
+  saveDB();
+  renderCatFilters(); renderDrugTable();
+  toggleAddForm();
+  ['new-code','new-name','new-buy-price','new-qty','new-unit','new-bt','new-note','new-unit-cost'].forEach(id => document.getElementById(id).value = id==='new-qty'?'1':'');
+  alert(`✅ เพิ่ม "${name}" แล้ว`);
+}
+function deleteDrug(code) {
+  if (!confirm('ลบสินค้านี้?')) return;
+  drugDB = drugDB.filter(d => d.code !== code);
+  saveDB();
+  renderCatFilters(); renderDrugTable(document.getElementById('drug-search').value);
+}
+
+// ─── SUMMARY ─────────────────────────────────────────────────────────────────
+function renderSummary() {
+  const ok = promotions.filter(p=>p.status==='ok').length;
+  const mkt = promotions.filter(p=>p.status==='marketing').length;
+  const loss = promotions.filter(p=>p.status==='loss').length;
+  document.getElementById('stat-total').textContent = promotions.length;
+  document.getElementById('stat-ok').textContent = ok;
+  document.getElementById('stat-mkt').textContent = mkt;
+  document.getElementById('stat-loss').textContent = loss;
+
+  const list = document.getElementById('promo-list');
+  if (!promotions.length) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📋</div><div>ยังไม่มีโปรโมชั่น</div><div style="font-size:11px;margin-top:4px">ไปที่แท็บ "สร้างโปรโมชั่น" เพื่อเริ่มต้น</div></div>`;
+    return;
+  }
+
+  list.innerHTML = [...promotions].reverse().map(p => {
+    const cls = p.status==='ok' ? '' : p.status==='loss' ? 'loss' : 'has-marketing';
+    const flag = p.status==='ok'
+      ? `<span class="badge badge-green">✅ Margin ดี</span>`
+      : p.status==='loss'
+      ? `<span class="badge badge-red">🚨 ต้นทุนเกิน 40%</span>`
+      : `<span class="badge badge-yellow">⚠️ มีงบการตลาด</span>`;
+
+    const otherChips = (p.otherCosts||[]).filter(o=>o.amt>0).map(o =>
+      `<span class="other-chip">💸 ${o.label} ฿${fmt(o.amt)}</span>`).join('');
+
+    return `<div class="promo-card ${cls}">
+      <div class="promo-header">
+        <div>
+          <div class="promo-name">${p.name}</div>
+          <div class="promo-meta">📅 ${p.date} &nbsp;|&nbsp; 📣 ${p.channel}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+          ${flag}
+          <button class="btn btn-blue btn-xs" onclick="clonePromo(${p.id})" title="Clone โปรนี้">⧉ Clone</button>
+          <button class="btn btn-sm" style="background:var(--gray-light);color:var(--dark)" onclick="copyPromoBrief(${p.id})" title="Copy สรุปโปร">📋</button>
+          <button class="btn btn-danger btn-xs" onclick="deletePromo(${p.id})">✕</button>
+        </div>
+      </div>
+      <div class="promo-products">
+        ${p.products.map(pr=>`<span class="product-chip">${pr.name} × ${pr.qty} ${pr.unit}</span>`).join('')}
+        ${otherChips}
+      </div>
+      <div class="divider"></div>
+      <div class="promo-numbers">
+        <div class="promo-num-item"><label>ราคาขาย</label><div class="v" style="color:var(--pink-dark)">฿${fmt(p.sellPrice)}</div></div>
+        <div class="promo-num-item"><label>ต้นทุนรวม</label><div class="v">฿${fmt(p.totalCost)}</div></div>
+        <div class="promo-num-item"><label>ค่ามือหมอ</label><div class="v" style="color:#a78bfa">฿${fmt(p.doctorFee)}</div></div>
+        <div class="promo-num-item"><label>Margin</label><div class="v" style="color:${p.margin>=60?'var(--green)':p.margin>=50?'var(--yellow)':'var(--red)'}">${p.margin.toFixed(1)}%</div></div>
+        <div class="promo-num-item"><label>${p.status==='loss'?'ต้นทุนขาด':'งบตลาด'}</label>
+          <div class="v" style="color:${p.status==='ok'?'var(--green)':p.status==='loss'?'var(--red)':'var(--yellow)'}">
+            ${p.status==='loss'?'-฿'+fmt(p.loss):p.marketingBudget>0?'+฿'+fmt(p.marketingBudget):'฿0'}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deletePromo(id) {
+  if (!confirm('ลบโปรโมชั่นนี้?')) return;
+  promotions = promotions.filter(p => p.id !== id);
+  savePromos(); renderSummary();
+}
+
+function clearAllPromos() {
+  if (!confirm('ลบโปรโมชั่นทั้งหมด?')) return;
+  promotions = []; savePromos(); renderSummary();
+}
+
+function clonePromo(id) {
+  const p = promotions.find(x => x.id === id);
+  if (!p) return;
+  // Switch to builder and pre-fill
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-builder').classList.add('active');
+  document.querySelectorAll('.tab')[0].classList.add('active');
+
+  clearBuilder();
+  document.getElementById('promo-name').value = p.name + ' (Copy)';
+  document.getElementById('promo-channel').value = p.channel;
+  document.getElementById('sell-price').value = p.sellPrice;
+
+  // Remove default row, add cloned product rows
+  document.getElementById('product-rows').innerHTML = '';
+  productRowCount = 0;
+
+  p.products.forEach(pr => {
+    addProductRow();
+    const rows = document.querySelectorAll('.product-row');
+    const row = rows[rows.length-1];
+    const rid = row.id.replace('row-','');
+    const sel = document.getElementById('drug-select-'+rid);
+    if (sel) { sel.value = pr.code; onDrugSelect(sel, rid); }
+    const qtyEl = document.getElementById('qty-'+rid);
+    if (qtyEl) { qtyEl.value = pr.qty; }
+  });
+
+  // Add other costs
+  (p.otherCosts||[]).forEach(oc => {
+    addOtherCostRow();
+    const rows = document.querySelectorAll('.other-cost-row');
+    const row = rows[rows.length-1];
+    const rid = row.id.replace('row-','');
+    document.getElementById('oclabel-'+rid).value = oc.label;
+    document.getElementById('ocamt-'+rid).value = oc.amt;
+  });
+
+  recalc();
+  window.scrollTo(0,0);
+}
+
+function copyPromoBrief(id) {
+  const p = promotions.find(x => x.id === id);
+  if (!p) return;
+  const text = [
+    `📋 ${p.name}`,
+    `📅 ${p.date} | 📣 ${p.channel}`,
+    ``,
+    `สินค้า:`,
+    ...p.products.map(pr => `  • ${pr.name} × ${pr.qty} ${pr.unit} (ต้นทุน ฿${fmt(pr.drugCost+pr.btCost)})`),
+    ...(p.otherCosts||[]).filter(o=>o.amt>0).map(o => `  💸 ${o.label}: ฿${fmt(o.amt)}`),
+    ``,
+    `ราคาขาย: ฿${fmt(p.sellPrice)}`,
+    `ต้นทุนรวม: ฿${fmt(p.totalCost)} (${(p.costRatio*100).toFixed(1)}%)`,
+    `ค่ามือหมอ: ฿${fmt(p.doctorFee)}`,
+    `Gross Margin: ${p.margin.toFixed(1)}%`,
+    p.status==='loss' ? `🚨 ต้นทุนเกิน: ฿${fmt(p.loss)}` :
+    p.marketingBudget>0 ? `⚠️ งบการตลาด: ฿${fmt(p.marketingBudget)}` : `✅ Margin ดี`,
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(() => alert('✅ Copy แล้ว! พร้อมส่งทีม'));
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function fmt(n) { return Number(n).toLocaleString('th-TH', {maximumFractionDigits:1}); }
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+document.getElementById('promo-date').value = new Date().toISOString().split('T')[0];
+addProductRow();
+</script>
+</body>
+</html>
